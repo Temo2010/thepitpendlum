@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>THE DESCENT</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Prata&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+    <style>
+        :root {
+            color-scheme: dark;
+            --black: #000;
+            --white: #fff;
+            --gutter: clamp(1.25rem, 3vw, 2.75rem);
+            --header-h: 4.5rem;
+            --progress-h: 1.4rem;
+            --frame: rgba(255, 255, 255, 0.18);
+            --muted: rgba(255, 255, 255, 0.65);
+            --soft: rgba(255, 255, 255, 0.08);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            height: 100%;
+            margin: 0;
+            background: var(--black);
+        }
+
+        body {
+            overflow: hidden;
+            color: var(--white);
+            font-family: "IBM Plex Mono", monospace;
+            transition: background-color 180ms ease, color 180ms ease;
+        }
+
+        body.is-light {
+            color-scheme: light;
+            background: var(--white);
+        }
+
+        a {
+            color: inherit;
+        }
+
+        .chrome {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: var(--header-h);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            padding: 0 var(--gutter);
+            border-bottom: 1px solid var(--frame);
+            background: rgba(0, 0, 0, 0.78);
+            backdrop-filter: blur(10px);
+            z-index: 20;
+        }
+
+        body.is-light .chrome {
+            border-bottom-color: rgba(0, 0, 0, 0.18);
+            background: rgba(255, 255, 255, 0.82);
+        }
+
+        .chrome-title,
+        .chrome-meta {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            min-width: 0;
+            font-size: 0.72rem;
+            letter-spacing: 0.22em;
+            text-transform: uppercase;
+        }
+
+        .chrome-title strong,
+        .chrome-meta strong {
+            font-weight: 500;
+            color: var(--white);
+        }
+
+        body.is-light .chrome-title strong,
+        body.is-light .chrome-meta strong {
+            color: var(--black);
+        }
+
+        .chrome-meta span:last-child {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            color: var(--muted);
+        }
+
+        body.is-light .chrome-meta span:last-child,
+        body.is-light .chrome-title span:last-child {
+            color: rgba(0, 0, 0, 0.58);
+        }
+
+        .scroll-shell {
+            height: 100vh;
+            overflow-y: auto;
+            scroll-snap-type: y mandatory;
+            scroll-behavior: smooth;
+        }
+
+        .scroll-shell::-webkit-scrollbar {
+            width: 0;
+            height: 0;
+        }
+
+        .scene {
+            position: relative;
+            min-height: 100vh;
+            padding: calc(var(--header-h) + 1.5rem) var(--gutter) calc(var(--progress-h) + 2.4rem);
+            scroll-snap-align: start;
+            scroll-snap-stop: always;
+            background: var(--black);
+            color: var(--white);
+            isolation: isolate;
+        }
+
+        .scene::before {
+            content: attr(data-roman);
+            position: absolute;
+            top: calc(var(--header-h) + 1.2rem);
+            right: var(--gutter);
+            font-family: "Prata", serif;
+            font-size: clamp(6rem, 16vw, 15rem);
+            line-height: 0.8;
+            color: transparent;
+            -webkit-text-stroke: 1px rgba(255, 255, 255, 0.12);
+            opacity: 0.55;
+            pointer-events: none;
+        }
+
+        .scene-light {
+            background: var(--white);
+            color: var(--black);
+        }
+
+        .scene-light::before {
+            -webkit-text-stroke-color: rgba(0, 0, 0, 0.14);
+        }
+
+        .scene-grid {
+            width: min(1360px, 100%);
+            min-height: calc(100vh - var(--header-h) - var(--progress-h) - 3.9rem);
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.85fr);
+            border: 1px solid var(--frame);
+        }
+
+        .scene-light .scene-grid {
+            border-color: rgba(0, 0, 0, 0.18);
+        }
+
+        .story {
+            padding: clamp(1.5rem, 4vw, 3.5rem);
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            gap: 1rem;
+            border-right: 1px solid var(--frame);
+        }
+
+        .scene-light .story {
+            border-right-color: rgba(0, 0, 0, 0.18);
+        }
+
+        .analysis {
+            padding: clamp(1.5rem, 4vw, 3.5rem);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 1.3rem;
+            background:
+                linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 32%),
+                rgba(255, 255, 255, 0.02);
+        }
+
+        .scene-light .analysis {
+            background:
+                linear-gradient(180deg, rgba(0, 0, 0, 0.03), transparent 32%),
+                rgba(0, 0, 0, 0.02);
+        }
+
+        .scene-kicker,
+        .section-label,
+        .analysis-label,
+        .quote-label,
+        .summary-label {
+            margin: 0;
+            font-size: 0.72rem;
+            letter-spacing: 0.22em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        .scene-light .scene-kicker,
+        .scene-light .section-label,
+        .scene-light .analysis-label,
+        .scene-light .quote-label,
+        .scene-light .summary-label {
+            color: rgba(0, 0, 0, 0.58);
+        }
+
+        .scene-title,
+        .site-title {
+            margin: 0;
+            font-family: "Prata", serif;
+            font-weight: 400;
+            letter-spacing: 0.01em;
+            line-height: 0.92;
+            text-wrap: balance;
+        }
+
+        .site-title {
+            font-size: clamp(3.4rem, 11vw, 9rem);
+            max-width: 8ch;
+        }
+
+        .scene-title {
+            font-size: clamp(2.5rem, 7vw, 5.6rem);
+            max-width: 9ch;
+        }
+
+        .scene-strap {
+            margin: 0;
+            max-width: 18ch;
+            font-family: "Prata", serif;
+            font-size: clamp(1.1rem, 2.6vw, 1.85rem);
+            line-height: 1.12;
+            text-transform: uppercase;
+        }
+
+        .summary,
+        .analysis-copy,
+        .rescue-copy,
+        .quote {
+            margin: 0;
+            max-width: 42rem;
+            font-size: clamp(0.95rem, 1.5vw, 1.08rem);
+            line-height: 1.9;
+            color: rgba(255, 255, 255, 0.86);
+        }
+
+        .scene-light .summary,
+        .scene-light .analysis-copy,
+        .scene-light .rescue-copy,
+        .scene-light .quote {
+            color: rgba(0, 0, 0, 0.86);
+        }
+
+        .summary {
+            max-width: 46rem;
+        }
+
+        .analysis-block {
+            padding-top: 1rem;
+            border-top: 1px solid var(--frame);
+        }
+
+        .scene-light .analysis-block {
+            border-top-color: rgba(0, 0, 0, 0.18);
+        }
+
+        .analysis-block:first-child {
+            padding-top: 0;
+            border-top: 0;
+        }
+
+        .analysis-title {
+            margin: 0.55rem 0 0.85rem;
+            font-family: "Prata", serif;
+            font-size: clamp(1.2rem, 3vw, 2rem);
+            font-weight: 400;
+            line-height: 1.15;
+        }
+
+        .sense-word {
+            margin: 0.55rem 0 0.85rem;
+            font-family: "Prata", serif;
+            font-size: 1.15rem;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+
+        .hero {
+            background:
+                linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent 22%),
+                linear-gradient(180deg, var(--black), var(--black));
+        }
+
+        .hero .story {
+            gap: 1.2rem;
+        }
+
+        .title-stack {
+            position: relative;
+            width: fit-content;
+            max-width: 100%;
+        }
+
+        .title-stack::before,
+        .title-stack::after {
+            content: attr(data-text);
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            opacity: 0.5;
+        }
+
+        .title-stack::before {
+            transform: translate(3px, -2px);
+            clip-path: inset(0 0 54% 0);
+        }
+
+        .title-stack::after {
+            transform: translate(-3px, 2px);
+            clip-path: inset(58% 0 0 0);
+        }
+
+        .hero .site-title {
+            position: relative;
+            z-index: 1;
+        }
+
+        .divider-note {
+            width: fit-content;
+            padding: 0.4rem 0.65rem;
+            border: 1px solid var(--frame);
+            font-size: 0.68rem;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+        }
+
+        .scene-light .divider-note {
+            border-color: rgba(0, 0, 0, 0.18);
+        }
+
+        .quote-box {
+            padding-top: 1.25rem;
+            border-top: 1px solid var(--frame);
+        }
+
+        .scene-light .quote-box {
+            border-top-color: rgba(0, 0, 0, 0.18);
+        }
+
+        .quote {
+            font-family: "Prata", serif;
+            font-size: clamp(1.05rem, 2vw, 1.5rem);
+            line-height: 1.7;
+        }
+
+        .cta {
+            display: inline-flex;
+            width: fit-content;
+            align-items: center;
+            justify-content: center;
+            margin-top: 0.2rem;
+            padding: 0.95rem 1.2rem;
+            border: 1px solid rgba(0, 0, 0, 0.18);
+            color: var(--black);
+            font-size: 0.72rem;
+            letter-spacing: 0.18em;
+            text-decoration: none;
+            text-transform: uppercase;
+            transition: background-color 180ms ease, color 180ms ease;
+        }
+
+        .cta:hover {
+            background: var(--black);
+            color: var(--white);
+        }
+
+        .blade-progress {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: calc(var(--progress-h) + 1rem);
+            padding: 0 0.75rem 0.75rem;
+            z-index: 24;
+            pointer-events: none;
+        }
+
+        .progress-shell {
+            position: relative;
+            height: 100%;
+        }
+
+        .progress-track,
+        .progress-fill {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 0.18rem;
+        }
+
+        .progress-track {
+            background: rgba(255, 255, 255, 0.28);
+        }
+
+        .progress-fill {
+            right: auto;
+            width: 0%;
+            background: var(--white);
+            clip-path: polygon(0 0, calc(100% - 1.2rem) 0, 100% 50%, calc(100% - 1.2rem) 100%, 0 100%);
+        }
+
+        .blade-marker {
+            position: absolute;
+            left: 0%;
+            bottom: 0.18rem;
+            width: 1rem;
+            height: 2.1rem;
+            background: var(--white);
+            clip-path: polygon(50% 0, 78% 20%, 62% 100%, 38% 100%, 22% 20%);
+            transform: translateX(-50%);
+        }
+
+        .progress-label {
+            position: absolute;
+            right: 0;
+            bottom: 0.55rem;
+            font-size: 0.68rem;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.68);
+        }
+
+        body.is-light .progress-track {
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        body.is-light .progress-fill,
+        body.is-light .blade-marker {
+            background: var(--black);
+        }
+
+        body.is-light .progress-label {
+            color: rgba(0, 0, 0, 0.66);
+        }
+
+        @media (max-width: 980px) {
+            .scene-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .story {
+                border-right: 0;
+                border-bottom: 1px solid var(--frame);
+            }
+
+            .scene-light .story {
+                border-bottom-color: rgba(0, 0, 0, 0.18);
+            }
+        }
+
+        @media (max-width: 720px) {
+            :root {
+                --header-h: 4rem;
+            }
+
+            .chrome {
+                padding: 0 1rem;
+            }
+
+            .chrome-title,
+            .chrome-meta {
+                font-size: 0.62rem;
+                letter-spacing: 0.16em;
+            }
+
+            .chrome-meta span:last-child {
+                display: none;
+            }
+
+            .scene {
+                padding-left: 1rem;
+                padding-right: 1rem;
+            }
+
+            .scene::before {
+                right: 1rem;
+                font-size: 5.2rem;
+            }
+
+            .scene-grid {
+                min-height: calc(100vh - var(--header-h) - var(--progress-h) - 3rem);
+            }
+
+            .summary,
+            .analysis-copy,
+            .rescue-copy,
+            .quote {
+                line-height: 1.72;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .scroll-shell {
+                scroll-behavior: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="chrome">
+        <div class="chrome-title">
+            <strong>THE DESCENT</strong>
+            <span>A Project By Motaem Tayseer</span>
+           
+        </div>
+        <div class="chrome-meta">
+            <strong id="current-section-index">I / VI</strong>
+            <span id="current-section-label">The Sentence</span>
+        </div>
+    </header>
+
+    <div class="blade-progress" aria-hidden="true">
+        <div class="progress-shell">
+            <div class="progress-track"></div>
+            <div class="progress-fill" id="progress-fill"></div>
+            <div class="blade-marker" id="blade-marker"></div>
+            <div class="progress-label">MOTAEM - YOUSSEF - OMAR HAMZA - YASSIN.S</div>
+        </div>
+    </div>
+
+    <main class="scroll-shell" id="scroll-shell">
+        <section class="scene hero" id="sentence" data-index="1" data-roman="I" data-label="The Sentence" data-tone="dark">
+            <div class="scene-grid">
+                <div class="story">
+                    <p class="scene-kicker">Section I / The Hero</p>
+                    <div class="title-stack" data-text="THE DESCENT">
+                        <h1 class="site-title">THE DESCENT</h1>
+                    </div>
+                    <p class="scene-strap">Sentenced into silence.</p>
+                    <p class="summary-label">Paraphrased Summary</p>
+                    <p class="summary">
+                        The trial concludes. The narrator watches the lips of the black-robed judges move,
+                        but the sound is lost. The world flickers and fades into a swoon as he is carried
+                        downward into the damp dark.
+                    </p>
+                </div>
+
+                <aside class="analysis">
+                    <div class="analysis-block">
+                        <p class="analysis-label">Survival Skill</p>
+                        <h2 class="analysis-title">Psychological Dissociation</h2>
+                        <p class="analysis-copy">
+                            Facing an inescapable death sentence, the narrator's mind creates angels out of candles.
+                            The hallucination does not erase reality, but it softens the first collision with it.
+                            Terror is translated into symbol so consciousness can survive the sentence itself.
+                        </p>
+                    </div>
+
+                    <div class="analysis-block">
+                        <p class="analysis-label">Sensory Language</p>
+                        <p class="sense-word">Sight</p>
+                        <p class="analysis-copy">
+                            Poe makes vision unstable and absolute at once: white-lipped judges, blackness without contour,
+                            and seven tall candles that mutate into spectral forms. The world is seen clearly only as it begins to vanish.
+                        </p>
+                    </div>
+
+                    <div class="divider-note">Sound disappears first.</div>
+                </aside>
+            </div>
+        </section>
+
+        <section class="scene" id="mapping" data-index="2" data-roman="II" data-label="The Mapping" data-tone="dark">
+            <div class="scene-grid">
+                <div class="story">
+                    <p class="scene-kicker">Section II / The Cell</p>
+                    <h2 class="scene-title">The Mapping</h2>
+                    <p class="summary-label">Paraphrased Summary</p>
+                    <p class="summary">
+                        He wakes in total darkness. Fearing that he has been dropped into a tomb,
+                        he explores the perimeter of his prison. By tearing his robe and pacing the floor,
+                        he discovers the geometry of the cell and the hidden pit waiting at its center.
+                    </p>
+                </div>
+
+                <aside class="analysis">
+                    <div class="analysis-block">
+                        <p class="analysis-label">Survival Skill</p>
+                        <h2 class="analysis-title">Empirical Mapping</h2>
+                        <p class="analysis-copy">
+                            He rejects panic in favor of data. The act of measuring the walls is an act of resistance:
+                            if he can define the room, he can interrupt its power to remain unknowable.
+                            Logic becomes a way of resisting annihilation.
+                        </p>
+                    </div>
+
+                    <div class="analysis-block">
+                        <p class="analysis-label">Sensory Language</p>
+                        <p class="sense-word">Touch</p>
+                        <p class="analysis-copy">
+                            The chamber is learned through contact: clammy vapor on the walls, a slippery floor,
+                            and the chilling dampness of stone. Poe turns touch into a map, forcing the body to read what the eyes cannot.
+                        </p>
+                    </div>
+                </aside>
+            </div>
+        </section>
+
+        <section class="scene" id="descent" data-index="3" data-roman="III" data-label="The Descent" data-tone="dark">
+            <div class="scene-grid">
+                <div class="story">
+                    <p class="scene-kicker">Section III / The Pendulum</p>
+                    <h2 class="scene-title">The Descent</h2>
+                    <p class="summary-label">Paraphrased Summary</p>
+                    <p class="summary">
+                        Strapped to a wooden rack, he watches a massive pendulum swing above him.
+                        It is razor-sharp, methodical, and descending inch by inch, built to cut through his chest
+                        with mathematical patience rather than sudden force.
+                    </p>
+                </div>
+
+                <aside class="analysis">
+                    <div class="analysis-block">
+                        <p class="analysis-label">Survival Skill</p>
+                        <h2 class="analysis-title">Analytical Stoicism</h2>
+                        <p class="analysis-copy">
+                            He forces himself to stop screaming and start timing. By observing vibration, sweep,
+                            and interval, he transforms the pendulum from pure horror into a system that can be studied.
+                            Calculation becomes the only form of calm available to him.
+                        </p>
+                    </div>
+
+                    <div class="analysis-block">
+                        <p class="analysis-label">Sensory Language</p>
+                        <p class="sense-word">Sound</p>
+                        <p class="analysis-copy">
+                            Poe fills the air with a stealthy hiss and a vibrating hum. The danger is heard as much as seen,
+                            which makes the weapon feel inescapable: its approach is a rhythm the body cannot ignore.
+                        </p>
+                    </div>
+                </aside>
+            </div>
+        </section>
+
+        <section class="scene" id="gambit" data-index="4" data-roman="IV" data-label="The Gambit" data-tone="dark">
+            <div class="scene-grid">
+                <div class="story">
+                    <p class="scene-kicker">Section IV / The Vermin</p>
+                    <h2 class="scene-title">The Gambit</h2>
+                    <p class="summary-label">Paraphrased Summary</p>
+                    <p class="summary">
+                        As the blade begins to graze him, he notices the rats rising out of the pit.
+                        He rubs the remnants of his oily, spiced meat onto the bandages that hold him down.
+                        The rats swarm his body, chew through the straps, and free him.
+                    </p>
+                </div>
+
+                <aside class="analysis">
+                    <div class="analysis-block">
+                        <p class="analysis-label">Survival Skill</p>
+                        <h2 class="analysis-title">Resource Improvisation</h2>
+                        <p class="analysis-copy">
+                            He weaponizes disgust. A parasitic threat becomes a biological tool,
+                            and revulsion is reclassified as opportunity. Survival here depends on the ability
+                            to reconceive what counts as useful.
+                        </p>
+                    </div>
+
+                    <div class="analysis-block">
+                        <p class="analysis-label">Sensory Language</p>
+                        <p class="sense-word">Smell &amp; Taste</p>
+                        <p class="analysis-copy">
+                            The pungently seasoned meat remains vivid because its odor is tactical.
+                            Poe then intensifies the scene with the nauseous breath of the rats at the narrator's throat,
+                            fusing appetite, rot, and release into one bodily experience.
+                        </p>
+                    </div>
+                </aside>
+            </div>
+        </section>
+
+        <section class="scene" id="convergence" data-index="5" data-roman="V" data-label="The Convergence" data-tone="dark">
+            <div class="scene-grid">
+                <div class="story">
+                    <p class="scene-kicker">Section V / The Walls</p>
+                    <h2 class="scene-title">The Convergence</h2>
+                    <p class="summary-label">Paraphrased Summary</p>
+                    <p class="summary">
+                        The pendulum disappears, but the prison finds a new method. The iron walls glow red-hot
+                        and move inward, changing shape as they force him toward the center and toward the mouth of the bottomless pit.
+                    </p>
+                </div>
+
+                <aside class="analysis">
+                    <div class="analysis-block">
+                        <p class="analysis-label">Survival Skill</p>
+                        <h2 class="analysis-title">Temporal Grit</h2>
+                        <p class="analysis-copy">
+                            Even at the edge of the abyss, he refuses the easy death of surrender.
+                            He does not jump. He holds his position until the last possible second,
+                            proving that endurance can be an active tactic rather than passive suffering.
+                        </p>
+                    </div>
+
+                    <div class="analysis-block">
+                        <p class="analysis-label">Sensory Language</p>
+                        <p class="sense-word">Temperature</p>
+                        <p class="analysis-copy">
+                            Poe turns heat into pressure: burning thirst, suffocating iron, and red light bleeding through seams.
+                            The body is not simply trapped. It is slowly cooked into urgency.
+                        </p>
+                    </div>
+                </aside>
+            </div>
+        </section>
+
+        <section class="scene scene-light" id="rescue" data-index="6" data-roman="VI" data-label="The Rescue" data-tone="light">
+            <div class="scene-grid">
+                <div class="story">
+                    <p class="scene-kicker">Section VI / The Light</p>
+                    <h2 class="scene-title">The Rescue</h2>
+                    <p class="summary-label">Paraphrased Summary</p>
+                    <p class="rescue-copy">
+                        Just as his body begins to tip into the pit, the walls rush back. Trumpets shatter the chamber.
+                        An arm catches him. It is General Lasalle, and the city has fallen out of the Inquisition's hands.
+                    </p>
+                    <div class="quote-box">
+                        <p class="quote-label">Final Quote</p>
+                        <p class="quote">
+                            "An arm caught my own as I fell, fainting, into the abyss. It was that of General Lasalle.
+                            The Inquisition was in the hands of its enemies."
+                        </p>
+                    </div>
+                </div>
+
+                <aside class="analysis">
+                    <div class="analysis-block">
+                        <p class="analysis-label">Survival Skill</p>
+                        <h2 class="analysis-title">The Will to Live</h2>
+                        <p class="analysis-copy">
+                            The final skill is duration itself. He stays alive long enough for history to interrupt the mechanism.
+                            Survival is not always victory through mastery. Sometimes it is simply refusing extinction
+                            until the world changes shape around you.
+                        </p>
+                    </div>
+
+                    <div class="analysis-block">
+                        <p class="analysis-label">Sensory Language</p>
+                        <p class="sense-word">Sound</p>
+                        <p class="analysis-copy">
+                            The silence of the dungeon is broken by a discordant hum of voices and the blast of many trumpets.
+                            Sound becomes rescue, replacing the inward acoustics of torture with the public noise of history.
+                        </p>
+                    </div>
+
+                    <a class="cta" href="#sentence">Descend Again</a>
+                </aside>
+            </div>
+        </section>
+       
+    </main>
+
+    <script>
+        gsap.registerPlugin(ScrollTrigger);
+
+        const scrollShell = document.getElementById("scroll-shell");
+        const sections = Array.from(document.querySelectorAll(".scene"));
+        const progressFill = document.getElementById("progress-fill");
+        const bladeMarker = document.getElementById("blade-marker");
+        const currentSectionIndex = document.getElementById("current-section-index");
+        const currentSectionLabel = document.getElementById("current-section-label");
+
+        ScrollTrigger.defaults({
+            scroller: scrollShell
+        });
+
+        sections.forEach((section) => {
+            const targets = section.querySelectorAll(".scene-kicker, .site-title, .scene-title, .scene-strap, .summary-label, .summary, .rescue-copy, .analysis-block, .quote-box, .cta, .divider-note");
+
+            gsap.fromTo(
+                targets,
+                {
+                    autoAlpha: 0,
+                    y: 38
+                },
+                {
+                    autoAlpha: 1,
+                    y: 0,
+                    duration: 0.95,
+                    stagger: 0.07,
+                    ease: "power3.out",
+                    scrollTrigger: {
+                        trigger: section,
+                        start: "top 72%"
+                    }
+                }
+            );
+
+            const split = section.querySelector(".scene-grid");
+            gsap.fromTo(
+                split,
+                {
+                    autoAlpha: 0.42
+                },
+                {
+                    autoAlpha: 1,
+                    duration: 0.8,
+                    ease: "power2.out",
+                    scrollTrigger: {
+                        trigger: section,
+                        start: "top 78%"
+                    }
+                }
+            );
+        });
+
+        function updateProgress() {
+            const maxScroll = scrollShell.scrollHeight - scrollShell.clientHeight;
+            const progress = maxScroll > 0 ? scrollShell.scrollTop / maxScroll : 0;
+            const percent = Math.min(Math.max(progress * 100, 0), 100);
+
+            progressFill.style.width = `${percent}%`;
+            bladeMarker.style.left = `${percent}%`;
+        }
+
+        const sectionObserver = new IntersectionObserver(
+            (entries) => {
+                entries.forEach((entry) => {
+                    if (!entry.isIntersecting) {
+                        return;
+                    }
+
+                    const section = entry.target;
+                    currentSectionIndex.textContent = `${section.dataset.roman} / VI`;
+                    currentSectionLabel.textContent = section.dataset.label;
+                    document.body.classList.toggle("is-light", section.dataset.tone === "light");
+                });
+            },
+            {
+                root: scrollShell,
+                threshold: 0.6
+            }
+        );
+
+        sections.forEach((section) => sectionObserver.observe(section));
+
+        scrollShell.addEventListener("scroll", updateProgress, { passive: true });
+        window.addEventListener("resize", updateProgress);
+        updateProgress();
+    </script>
+</body>
+</html>
